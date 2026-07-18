@@ -128,7 +128,10 @@ begin
   ) then
     alter table public.tasks drop constraint if exists tasks_owner_id_fkey;
     alter table public.tasks alter column owner_id drop not null;
-    alter table public.tasks alter column owner_id type text using owner_id::text;
+    -- Resolve each old profile reference to its display name (not the raw
+    -- uuid) so existing tasks keep a readable owner after the free-text move.
+    alter table public.tasks alter column owner_id type text
+      using (select p.full_name from public.profiles p where p.id = owner_id);
     alter table public.tasks rename column owner_id to owner;
   end if;
 
@@ -136,7 +139,12 @@ begin
     select 1 from information_schema.columns
     where table_schema = 'public' and table_name = 'tasks' and column_name = 'assigned_to' and udt_name = '_uuid'
   ) then
-    alter table public.tasks alter column assigned_to type text[] using assigned_to::text[];
+    alter table public.tasks alter column assigned_to type text[]
+      using (
+        select coalesce(array_agg(p.full_name order by u.ord), '{}')
+        from unnest(assigned_to) with ordinality as u(uid, ord)
+        left join public.profiles p on p.id = u.uid
+      );
   end if;
 end $$;
 
