@@ -150,25 +150,31 @@ export async function GET(request: NextRequest) {
     }
 
     case "employee-performance": {
-      const { data: profiles } = await supabase.from("profiles").select("id, full_name, department");
-      const profileList = profiles ?? [];
+      // owner/assigned_to are free-text names now (no account/profile behind
+      // them), so performance is grouped by whichever name string appears on
+      // each task rather than a joined profiles table.
+      const names = new Set<string>();
+      for (const t of allTasks) {
+        if (t.owner) names.add(t.owner);
+        for (const a of t.assigned_to ?? []) names.add(a);
+      }
 
-      rows = profileList
-        .map((p) => {
-          const owned = allTasks.filter((t) => t.owner_id === p.id || t.assigned_to?.includes(p.id));
+      rows = Array.from(names)
+        .map((name) => {
+          const owned = allTasks.filter((t) => t.owner === name || t.assigned_to?.includes(name));
           const completed = owned.filter((t) => t.status === "Completed").length;
           const overdue = owned.filter(isOverdue).length;
           const total = owned.length;
           return {
-            employee: p.full_name,
-            department: p.department,
+            employee: name,
             total_tasks: total,
             completed_tasks: completed,
             overdue_tasks: overdue,
             completion_rate: total > 0 ? Number(((completed / total) * 100).toFixed(1)) : 0,
           };
         })
-        .filter((r) => r.total_tasks > 0);
+        .filter((r) => r.total_tasks > 0)
+        .sort((a, b) => b.total_tasks - a.total_tasks);
       break;
     }
 

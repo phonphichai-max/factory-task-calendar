@@ -35,7 +35,6 @@ export function TaskCard({ task, onClick, draggable, onDragStart, compact, class
         compact && "px-1.5 py-1",
         className
       )}
-      style={{ borderLeftColor: task.color_label, borderLeftWidth: 3 }}
       title={task.title}
     >
       <div className="flex items-center justify-between gap-1">

@@ -32,7 +32,6 @@ export function UpcomingList({ tasks }: UpcomingListProps) {
           <div
             key={task.id}
             className="flex items-center justify-between gap-3 rounded-xl border border-border p-3 transition-colors hover:bg-accent/40"
-            style={{ borderLeftColor: task.color_label, borderLeftWidth: 3 }}
           >
             <div className="min-w-0">
               <p className="truncate text-sm font-medium">{task.title}</p>

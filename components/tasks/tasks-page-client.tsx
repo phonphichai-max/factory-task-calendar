@@ -3,7 +3,8 @@
 import * as React from "react";
 import { useSearchParams } from "next/navigation";
 
-import type { Profile, Task, TaskFilters as TaskFiltersType } from "@/lib/types";
+import type { Task, TaskFilters as TaskFiltersType } from "@/lib/types";
+import { TEAM_NAMES } from "@/lib/constants";
 import { matchesTaskSearch } from "@/lib/task-search";
 import { derivedStatusLabel } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -28,10 +29,9 @@ const EMPTY_FILTERS: TaskFiltersType = {
 
 export interface TasksPageClientProps {
   initialTasks: Task[];
-  profiles: Profile[];
 }
 
-export function TasksPageClient({ initialTasks, profiles }: TasksPageClientProps) {
+export function TasksPageClient({ initialTasks }: TasksPageClientProps) {
   const { t } = useI18n();
   const searchParams = useSearchParams();
   const [tasks, setTasks] = React.useState<Task[]>(initialTasks);
@@ -48,11 +48,20 @@ export function TasksPageClient({ initialTasks, profiles }: TasksPageClientProps
   const [modalOpen, setModalOpen] = React.useState(false);
   const [editingTask, setEditingTask] = React.useState<Task | null>(null);
 
+  const ownerOptions = React.useMemo(() => {
+    const names = new Set<string>(TEAM_NAMES);
+    for (const task of tasks) {
+      if (task.owner) names.add(task.owner);
+      for (const a of task.assigned_to) names.add(a);
+    }
+    return Array.from(names).sort();
+  }, [tasks]);
+
   const filtered = React.useMemo(() => {
     return tasks.filter((task) => {
       if (!matchesTaskSearch(task, filters.search)) return false;
       if (filters.department !== "All" && task.department !== filters.department) return false;
-      if (filters.owner !== "All" && task.owner_id !== filters.owner) return false;
+      if (filters.owner !== "All" && task.owner !== filters.owner) return false;
       if (filters.status === "Overdue") {
         if (derivedStatusLabel(task) !== "Overdue") return false;
       } else if (filters.status !== "All" && task.status !== filters.status) {
@@ -107,7 +116,7 @@ export function TasksPageClient({ initialTasks, profiles }: TasksPageClientProps
         </div>
       </div>
 
-      <TaskFiltersBar filters={filters} onChange={setFilters} profiles={profiles} />
+      <TaskFiltersBar filters={filters} onChange={setFilters} ownerOptions={ownerOptions} />
 
       <Card className="p-0">
         <TaskList tasks={filtered} onRowClick={openEdit} />
@@ -118,7 +127,6 @@ export function TasksPageClient({ initialTasks, profiles }: TasksPageClientProps
         onOpenChange={setModalOpen}
         mode={editingTask ? "edit" : "create"}
         task={editingTask}
-        profiles={profiles}
         onSaved={handleSaved}
         onDeleted={handleDeleted}
       />

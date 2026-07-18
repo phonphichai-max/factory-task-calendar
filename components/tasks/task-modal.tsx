@@ -1,18 +1,18 @@
 "use client";
 
 import * as React from "react";
-import { X } from "lucide-react";
+import { File as FileIcon, X } from "lucide-react";
 
 import {
   CATEGORIES,
-  COLOR_LABELS,
   DEPARTMENTS,
   PRIORITIES,
   REMINDER_OFFSETS,
   REPEAT_SCHEDULES,
   STATUSES,
+  TEAM_NAMES,
 } from "@/lib/constants";
-import type { ChecklistItem, Profile, Task, TaskInput, TaskReminder } from "@/lib/types";
+import type { Attachment, ChecklistItem, Task, TaskInput, TaskReminder } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/lib/hooks/use-toast";
 import { useI18n } from "@/components/layout/language-provider";
@@ -45,7 +45,7 @@ const EMPTY_TASK: TaskInput = {
   description: "",
   department: DEPARTMENTS[0],
   category: CATEGORIES[0],
-  owner_id: "",
+  owner: "",
   assigned_to: [],
   start_date: new Date().toISOString().slice(0, 10),
   due_date: new Date().toISOString().slice(0, 10),
@@ -54,12 +54,9 @@ const EMPTY_TASK: TaskInput = {
   status: "Not Started",
   progress: 0,
   estimated_hours: null,
-  notes: "",
   location: "",
   repeat_schedule: "None",
   reminders: [],
-  tags: [],
-  color_label: COLOR_LABELS[0].value,
   checklist: [],
   is_meeting: false,
 };
@@ -69,20 +66,18 @@ export interface TaskModalProps {
   onOpenChange: (open: boolean) => void;
   mode: "create" | "edit";
   task?: Task | null;
-  profiles: Profile[];
   defaultDate?: string;
   onSaved?: (task: Task) => void;
   onDeleted?: (taskId: string) => void;
 }
 
-type FormErrors = Partial<Record<"title" | "department" | "category" | "owner_id" | "start_date" | "due_date" | "priority", string>>;
+type FormErrors = Partial<Record<"title" | "department" | "category" | "owner" | "start_date" | "due_date" | "priority", string>>;
 
 export function TaskModal({
   open,
   onOpenChange,
   mode,
   task,
-  profiles,
   defaultDate,
   onSaved,
   onDeleted,
@@ -92,28 +87,49 @@ export function TaskModal({
   const [form, setForm] = React.useState<TaskInput>(EMPTY_TASK);
   const [errors, setErrors] = React.useState<FormErrors>({});
   const [saving, setSaving] = React.useState(false);
-  const [tagInput, setTagInput] = React.useState("");
   const [checklistInput, setChecklistInput] = React.useState("");
+  const [assigneeInput, setAssigneeInput] = React.useState("");
   const [pendingFiles, setPendingFiles] = React.useState<File[]>([]);
+  const [existingAttachments, setExistingAttachments] = React.useState<Attachment[]>([]);
+  const [attachmentsLoading, setAttachmentsLoading] = React.useState(false);
 
   React.useEffect(() => {
     if (!open) return;
     if (mode === "edit" && task) {
-      const { id, created_at, updated_at, created_by, owner_name, assigned_names, attachments, comments, ...rest } = task;
+      const { id, created_at, updated_at, created_by, attachments, comments, ...rest } = task;
       setForm(rest);
     } else {
       setForm({
         ...EMPTY_TASK,
         start_date: defaultDate ?? EMPTY_TASK.start_date,
         due_date: defaultDate ?? EMPTY_TASK.due_date,
-        owner_id: profiles[0]?.id ?? "",
       });
     }
     setErrors({});
-    setTagInput("");
     setChecklistInput("");
+    setAssigneeInput("");
     setPendingFiles([]);
-  }, [open, mode, task, defaultDate, profiles]);
+    setExistingAttachments([]);
+  }, [open, mode, task, defaultDate]);
+
+  React.useEffect(() => {
+    if (!open || mode !== "edit" || !task) return;
+    let active = true;
+    setAttachmentsLoading(true);
+    (async () => {
+      try {
+        const res = await fetch(`/api/tasks/${task.id}/attachments`);
+        if (!res.ok) return;
+        const { data } = await res.json();
+        if (active) setExistingAttachments(data ?? []);
+      } finally {
+        if (active) setAttachmentsLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [open, mode, task]);
 
   function update<K extends keyof TaskInput>(key: K, value: TaskInput[K]) {
     setForm((f) => ({ ...f, [key]: value }));
@@ -124,7 +140,7 @@ export function TaskModal({
     if (!form.title.trim()) next.title = "Title is required";
     if (!form.department) next.department = "Department is required";
     if (!form.category) next.category = "Category is required";
-    if (!form.owner_id) next.owner_id = "Owner is required";
+    if (!form.owner?.trim()) next.owner = "Owner is required";
     if (!form.start_date) next.start_date = "Start date is required";
     if (!form.due_date) next.due_date = "Due date is required";
     if (!form.priority) next.priority = "Priority is required";
@@ -142,6 +158,20 @@ export function TaskModal({
       } catch {
         // best-effort; a failed attachment upload shouldn't block task save
       }
+    }
+  }
+
+  async function removeExistingAttachment(attachmentId: string) {
+    if (!task) return;
+    if (!confirm("Remove this attachment? This cannot be undone.")) return;
+    const prev = existingAttachments;
+    setExistingAttachments((list) => list.filter((a) => a.id !== attachmentId));
+    try {
+      const res = await fetch(`/api/tasks/${task.id}/attachments/${attachmentId}`, { method: "DELETE" });
+      if (!res.ok) throw new Error();
+    } catch {
+      setExistingAttachments(prev);
+      toast({ title: "Could not remove attachment", variant: "destructive" });
     }
   }
 
@@ -205,23 +235,16 @@ export function TaskModal({
     }
   }
 
-  function toggleAssignee(id: string) {
-    const set = new Set(form.assigned_to);
-    if (set.has(id)) set.delete(id);
-    else set.add(id);
-    update("assigned_to", Array.from(set));
-  }
-
-  function addTag() {
-    const val = tagInput.trim();
-    if (val && !form.tags.includes(val)) {
-      update("tags", [...form.tags, val]);
+  function addAssignee() {
+    const val = assigneeInput.trim();
+    if (val && !form.assigned_to.includes(val)) {
+      update("assigned_to", [...form.assigned_to, val]);
     }
-    setTagInput("");
+    setAssigneeInput("");
   }
 
-  function removeTag(t: string) {
-    update("tags", form.tags.filter((x) => x !== t));
+  function removeAssignee(name: string) {
+    update("assigned_to", form.assigned_to.filter((x) => x !== name));
   }
 
   function addChecklistItem() {
@@ -266,6 +289,12 @@ export function TaskModal({
         <DialogHeader>
           <DialogTitle>{mode === "create" ? "Create Task" : "Edit Task"}</DialogTitle>
         </DialogHeader>
+
+        <datalist id="team-name-suggestions">
+          {TEAM_NAMES.map((name) => (
+            <option key={name} value={name} />
+          ))}
+        </datalist>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2 space-y-1.5">
@@ -322,19 +351,16 @@ export function TaskModal({
           </div>
 
           <div className="space-y-1.5">
-            <Label>{t("owner")} *</Label>
-            <Select value={form.owner_id} onValueChange={(v) => update("owner_id", v)}>
-              <SelectTrigger aria-invalid={!!errors.owner_id}>
-                <SelectValue placeholder="Select owner" />
-              </SelectTrigger>
-              <SelectContent>
-                {profiles.map((p) => (
-                  <SelectItem key={p.id} value={p.id}>
-                    {p.full_name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Label htmlFor="owner">{t("owner")} *</Label>
+            <Input
+              id="owner"
+              list="team-name-suggestions"
+              value={form.owner ?? ""}
+              onChange={(e) => update("owner", e.target.value)}
+              aria-invalid={!!errors.owner}
+              placeholder="Type a name"
+            />
+            {errors.owner && <p className="text-xs text-destructive">{errors.owner}</p>}
           </div>
 
           <div className="space-y-1.5">
@@ -354,20 +380,30 @@ export function TaskModal({
           </div>
 
           <div className="sm:col-span-2 space-y-1.5">
-            <Label>{t("assignedTo")}</Label>
-            <div className="max-h-32 overflow-y-auto scrollbar-thin rounded-xl border border-border p-2">
-              {profiles.length === 0 && <p className="text-xs text-muted-foreground">No team members loaded.</p>}
-              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
-                {profiles.map((p) => (
-                  <label key={p.id} className="flex items-center gap-2 rounded-lg px-1.5 py-1 text-xs hover:bg-accent">
-                    <Checkbox
-                      checked={form.assigned_to.includes(p.id)}
-                      onCheckedChange={() => toggleAssignee(p.id)}
-                    />
-                    {p.full_name}
-                  </label>
-                ))}
-              </div>
+            <Label htmlFor="assigned_to">{t("assignedTo")}</Label>
+            <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-input p-2">
+              {form.assigned_to.map((name) => (
+                <Badge key={name} variant="secondary" className="gap-1">
+                  {name}
+                  <button type="button" onClick={() => removeAssignee(name)} aria-label={`Remove assignee ${name}`}>
+                    <X className="h-3 w-3" />
+                  </button>
+                </Badge>
+              ))}
+              <input
+                id="assigned_to"
+                list="team-name-suggestions"
+                value={assigneeInput}
+                onChange={(e) => setAssigneeInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    addAssignee();
+                  }
+                }}
+                placeholder="Type a name and press Enter"
+                className="min-w-[8rem] flex-1 border-0 bg-transparent p-1 text-sm outline-none"
+              />
             </div>
           </div>
 
@@ -487,58 +523,6 @@ export function TaskModal({
           </div>
 
           <div className="sm:col-span-2 space-y-1.5">
-            <Label htmlFor="notes">Notes</Label>
-            <Textarea id="notes" value={form.notes ?? ""} onChange={(e) => update("notes", e.target.value)} rows={2} />
-          </div>
-
-          <div className="sm:col-span-2 space-y-1.5">
-            <Label>Color Label</Label>
-            <div className="flex flex-wrap gap-2">
-              {COLOR_LABELS.map((c) => (
-                <button
-                  key={c.value}
-                  type="button"
-                  onClick={() => update("color_label", c.value)}
-                  className={cn(
-                    "h-7 w-7 rounded-full border-2 transition-transform hover:scale-110",
-                    form.color_label === c.value ? "border-foreground" : "border-transparent"
-                  )}
-                  style={{ backgroundColor: c.value }}
-                  title={c.name}
-                  aria-label={`Color ${c.name}`}
-                />
-              ))}
-            </div>
-          </div>
-
-          <div className="sm:col-span-2 space-y-1.5">
-            <Label htmlFor="tags">{t("tags")}</Label>
-            <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-input p-2">
-              {form.tags.map((t) => (
-                <Badge key={t} variant="secondary" className="gap-1">
-                  {t}
-                  <button type="button" onClick={() => removeTag(t)} aria-label={`Remove tag ${t}`}>
-                    <X className="h-3 w-3" />
-                  </button>
-                </Badge>
-              ))}
-              <input
-                id="tags"
-                value={tagInput}
-                onChange={(e) => setTagInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    addTag();
-                  }
-                }}
-                placeholder="Type and press Enter"
-                className="min-w-[8rem] flex-1 border-0 bg-transparent p-1 text-sm outline-none"
-              />
-            </div>
-          </div>
-
-          <div className="sm:col-span-2 space-y-1.5">
             <Label>{t("reminder")}</Label>
             <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
               {REMINDER_OFFSETS.map((opt) => {
@@ -621,16 +605,79 @@ export function TaskModal({
               onChange={(e) => setPendingFiles(Array.from(e.target.files ?? []))}
             />
             {pendingFiles.length > 0 && (
-              <p className="text-xs text-muted-foreground">
-                {pendingFiles.length} file(s) will upload after save.
-              </p>
-            )}
-            {task?.attachments && task.attachments.length > 0 && (
-              <ul className="text-xs text-muted-foreground">
-                {task.attachments.map((a) => (
-                  <li key={a.id}>{a.file_name}</li>
+              <div className="flex flex-wrap gap-2">
+                {pendingFiles.map((file, i) => (
+                  <div
+                    key={`${file.name}-${i}`}
+                    className="flex flex-col items-center gap-1 rounded-lg border border-dashed border-border p-1.5"
+                  >
+                    <div className="relative flex h-16 w-16 items-center justify-center rounded bg-muted">
+                      <FileIcon className="h-6 w-6 text-muted-foreground" />
+                      <button
+                        type="button"
+                        onClick={() => setPendingFiles((files) => files.filter((_, idx) => idx !== i))}
+                        aria-label={`Remove ${file.name}`}
+                        className="absolute -right-1.5 -top-1.5 rounded-full bg-destructive p-0.5 text-destructive-foreground"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </div>
+                    <span className="max-w-[64px] truncate text-[10px] text-muted-foreground">
+                      {file.name}
+                    </span>
+                  </div>
                 ))}
-              </ul>
+              </div>
+            )}
+            {attachmentsLoading && (
+              <p className="text-xs text-muted-foreground">Loading attachments...</p>
+            )}
+            {existingAttachments.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {existingAttachments.map((a) => {
+                  const isImage = a.content_type?.startsWith("image/");
+                  return (
+                    <div key={a.id} className="flex flex-col items-center gap-1 rounded-lg border border-border p-1.5 hover:bg-accent">
+                      <a
+                        href={a.signed_url ?? undefined}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title={a.file_name}
+                        className="relative flex h-16 w-16 items-center justify-center"
+                        onClick={(e) => {
+                          if (!a.signed_url) e.preventDefault();
+                        }}
+                      >
+                        {isImage && a.signed_url ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={a.signed_url}
+                            alt={a.file_name}
+                            className="h-16 w-16 rounded object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-16 w-16 items-center justify-center rounded bg-muted">
+                            <FileIcon className="h-6 w-6 text-muted-foreground" />
+                          </div>
+                        )}
+                      </a>
+                      <div className="flex items-center gap-1">
+                        <span className="max-w-[52px] truncate text-[10px] text-muted-foreground">
+                          {a.file_name}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => removeExistingAttachment(a.id)}
+                          aria-label={`Remove ${a.file_name}`}
+                          className="shrink-0 text-muted-foreground hover:text-destructive"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             )}
           </div>
         </div>

@@ -4,7 +4,7 @@ import * as React from "react";
 import { X } from "lucide-react";
 
 import { CATEGORIES, DEPARTMENTS, PRIORITIES, STATUSES } from "@/lib/constants";
-import type { Profile, TaskFilters as TaskFiltersType } from "@/lib/types";
+import type { TaskFilters as TaskFiltersType } from "@/lib/types";
 import { useI18n } from "@/components/layout/language-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,10 +20,10 @@ import {
 export interface TaskFiltersProps {
   filters: TaskFiltersType;
   onChange: (filters: TaskFiltersType) => void;
-  profiles: Profile[];
+  ownerOptions: string[];
 }
 
-export function TaskFiltersBar({ filters, onChange, profiles }: TaskFiltersProps) {
+export function TaskFiltersBar({ filters, onChange, ownerOptions }: TaskFiltersProps) {
   const { t } = useI18n();
   function set<K extends keyof TaskFiltersType>(key: K, value: TaskFiltersType[K]) {
     onChange({ ...filters, [key]: value });
@@ -72,8 +72,8 @@ export function TaskFiltersBar({ filters, onChange, profiles }: TaskFiltersProps
           <SelectTrigger className="h-9 w-40"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="All">All Owners</SelectItem>
-            {profiles.map((p) => (
-              <SelectItem key={p.id} value={p.id}>{p.full_name}</SelectItem>
+            {ownerOptions.map((name) => (
+              <SelectItem key={name} value={name}>{name}</SelectItem>
             ))}
           </SelectContent>
         </Select>

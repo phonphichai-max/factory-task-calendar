@@ -2,7 +2,7 @@ import { addDays, isToday, isWithinInterval, parseISO, startOfDay } from "date-f
 
 import { createClient } from "@/lib/supabase/server";
 import { derivedStatusLabel } from "@/lib/utils";
-import type { DashboardCounts, Profile, Task } from "@/lib/types";
+import type { DashboardCounts, Task } from "@/lib/types";
 import { SummaryCards } from "@/components/dashboard/summary-cards";
 import { ChartsSection } from "@/components/dashboard/charts-section";
 import { UpcomingList } from "@/components/dashboard/upcoming-list";
@@ -68,19 +68,8 @@ function computeCounts(tasks: Task[]): DashboardCounts {
 export default async function DashboardPage() {
   const supabase = createClient();
 
-  const [{ data: tasksData }, { data: profilesData }] = await Promise.all([
-    supabase.from("tasks").select("*"),
-    supabase.from("profiles").select("*"),
-  ]);
-
-  const profiles = (profilesData ?? []) as Profile[];
-  const profileMap = new Map(profiles.map((p) => [p.id, p.full_name]));
-
-  const tasks: Task[] = ((tasksData ?? []) as Task[]).map((t) => ({
-    ...t,
-    owner_name: profileMap.get(t.owner_id) ?? t.owner_name,
-  }));
-
+  const { data: tasksData } = await supabase.from("tasks").select("*");
+  const tasks = (tasksData ?? []) as Task[];
   const counts = computeCounts(tasks);
 
   return (

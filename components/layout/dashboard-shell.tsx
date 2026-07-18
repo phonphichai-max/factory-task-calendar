@@ -6,24 +6,9 @@ import { Sidebar } from "@/components/layout/sidebar";
 import { Topbar } from "@/components/layout/topbar";
 import { Toaster } from "@/components/ui/toaster";
 import { TaskModal } from "@/components/tasks/task-modal";
-import { createClient } from "@/lib/supabase/client";
-import type { Profile } from "@/lib/types";
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const [quickAddOpen, setQuickAddOpen] = React.useState(false);
-  const [profiles, setProfiles] = React.useState<Profile[]>([]);
-
-  React.useEffect(() => {
-    let active = true;
-    (async () => {
-      const supabase = createClient();
-      const { data } = await supabase.from("profiles").select("*").order("full_name");
-      if (active && data) setProfiles(data as Profile[]);
-    })();
-    return () => {
-      active = false;
-    };
-  }, []);
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">
@@ -38,7 +23,6 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         open={quickAddOpen}
         onOpenChange={setQuickAddOpen}
         mode="create"
-        profiles={profiles}
         onSaved={() => setQuickAddOpen(false)}
       />
       <Toaster />

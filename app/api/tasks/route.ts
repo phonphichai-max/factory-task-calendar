@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
   if (status) query = query.eq("status", status);
   if (priority) query = query.eq("priority", priority);
   if (category) query = query.eq("category", category);
-  if (owner) query = query.eq("owner_id", owner);
+  if (owner) query = query.eq("owner", owner);
   if (dateFrom) query = query.gte("due_date", dateFrom);
   if (dateTo) query = query.lte("due_date", dateTo);
   if (search) query = query.or(`title.ilike.%${search}%,description.ilike.%${search}%`);
@@ -52,7 +52,7 @@ export async function GET(request: NextRequest) {
 /**
  * POST /api/tasks
  * Creates a new task. Required fields: title, department, category,
- * owner_id, start_date, due_date, priority.
+ * owner, start_date, due_date, priority.
  */
 export async function POST(request: NextRequest) {
   const supabase = createClient();
@@ -76,7 +76,7 @@ export async function POST(request: NextRequest) {
     "title",
     "department",
     "category",
-    "owner_id",
+    "owner",
     "start_date",
     "due_date",
     "priority",
@@ -98,7 +98,7 @@ export async function POST(request: NextRequest) {
     description: body.description ?? null,
     department: body.department,
     category: body.category,
-    owner_id: body.owner_id,
+    owner: body.owner,
     assigned_to: body.assigned_to ?? [],
     start_date: body.start_date,
     due_date: body.due_date,
@@ -107,12 +107,9 @@ export async function POST(request: NextRequest) {
     status: body.status ?? "Not Started",
     progress: body.progress ?? 0,
     estimated_hours: body.estimated_hours ?? null,
-    notes: body.notes ?? null,
     location: body.location ?? null,
     repeat_schedule: body.repeat_schedule ?? "None",
     reminders: body.reminders ?? [],
-    tags: body.tags ?? [],
-    color_label: body.color_label ?? "#3B82F6",
     checklist: body.checklist ?? [],
     is_meeting: body.is_meeting ?? false,
     created_by: user.id,

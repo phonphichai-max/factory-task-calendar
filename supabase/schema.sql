@@ -94,8 +94,8 @@ create table if not exists public.tasks (
                       check (department in ('Production', 'QC', 'Warehouse', 'Purchasing', 'Maintenance', 'HR', 'Finance', 'Sales', 'Marketing', 'Management', 'R&D')),
   category          text not null
                       check (category in ('Meeting', 'Audit', 'Customer', 'Supplier', 'Production', 'Shipment', 'Training', 'Maintenance', 'Document', 'Purchase Order', 'Complaint', 'CAPA', 'Project')),
-  owner_id          uuid references public.profiles (id) on delete set null,
-  assigned_to       uuid[] not null default '{}',
+  owner             text,
+  assigned_to       text[] not null default '{}',
   start_date        date not null,
   due_date          date not null,
   due_time          time,
@@ -105,13 +105,10 @@ create table if not exists public.tasks (
                       check (status in ('Not Started', 'In Progress', 'Waiting', 'Completed', 'Cancelled', 'Delayed')),
   progress          smallint not null default 0 check (progress between 0 and 100),
   estimated_hours   numeric,
-  notes             text,
   location          text,
   repeat_schedule   text not null default 'None'
                       check (repeat_schedule in ('None', 'Daily', 'Weekly', 'Biweekly', 'Monthly', 'Quarterly', 'Yearly')),
   reminders         jsonb not null default '[]', -- [{minutes_before, channel}]
-  tags              text[] not null default '{}',
-  color_label       text not null default '#3B82F6',
   checklist         jsonb not null default '[]', -- [{id, label, done}]
   is_meeting        boolean not null default false,
   created_at        timestamptz not null default now(),
@@ -119,7 +116,35 @@ create table if not exists public.tasks (
   created_by        uuid references public.profiles (id) on delete set null
 );
 
-comment on table public.tasks is 'Core work item: task, meeting, audit, shipment, etc. tracked on the factory calendar. department/category are just organizational tags here — not permission scopes.';
+comment on table public.tasks is 'Core work item: task, meeting, audit, shipment, etc. tracked on the factory calendar. department/category are just organizational tags here — not permission scopes. owner/assigned_to are plain display-name text, not account references — anyone can type any name, no login required to be assigned a task.';
+
+-- Migrate a pre-existing tasks table (created before owner/assigned_to were
+-- freed from the profiles table) to the free-text model. Safe to re-run.
+do $$
+begin
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'tasks' and column_name = 'owner_id'
+  ) then
+    alter table public.tasks drop constraint if exists tasks_owner_id_fkey;
+    alter table public.tasks alter column owner_id drop not null;
+    alter table public.tasks alter column owner_id type text using owner_id::text;
+    alter table public.tasks rename column owner_id to owner;
+  end if;
+
+  if exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'tasks' and column_name = 'assigned_to' and udt_name = '_uuid'
+  ) then
+    alter table public.tasks alter column assigned_to type text[] using assigned_to::text[];
+  end if;
+end $$;
+
+-- Notes, Color Label, and Tags were dropped from the task form — remove the
+-- now-unused columns from a pre-existing tasks table. Safe to re-run.
+alter table public.tasks drop column if exists notes;
+alter table public.tasks drop column if exists tags;
+alter table public.tasks drop column if exists color_label;
 
 -- keep updated_at current on every UPDATE
 create or replace function public.set_updated_at()
@@ -303,9 +328,10 @@ comment on table public.notifications is 'Per-visitor notification feed backing 
 create index if not exists idx_tasks_due_date    on public.tasks (due_date);
 create index if not exists idx_tasks_status       on public.tasks (status);
 create index if not exists idx_tasks_department   on public.tasks (department);
-create index if not exists idx_tasks_owner_id     on public.tasks (owner_id);
+drop index if exists idx_tasks_owner_id;
+create index if not exists idx_tasks_owner        on public.tasks (owner);
 create index if not exists idx_tasks_assigned_to  on public.tasks using gin (assigned_to);
-create index if not exists idx_tasks_tags         on public.tasks using gin (tags);
+drop index if exists idx_tasks_tags;
 
 create index if not exists idx_task_comments_task_id      on public.task_comments (task_id);
 create index if not exists idx_task_attachments_task_id   on public.task_attachments (task_id);
@@ -567,6 +593,15 @@ begin
     null;
   end;
 end $$;
+
+-- ----------------------------------------------------------------------------
+-- 13. RELOAD POSTGREST SCHEMA CACHE
+-- ----------------------------------------------------------------------------
+-- PostgREST caches the table/column list and doesn't notice DDL changes (like
+-- the owner_id -> owner migration above) made via the SQL Editor until it
+-- reloads. Without this, API calls can fail with "Could not find the 'owner'
+-- column of 'tasks' in the schema cache" even though the column exists.
+notify pgrst, 'reload schema';
 
 -- ============================================================================
 -- End of schema.sql

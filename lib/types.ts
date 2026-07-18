@@ -32,6 +32,9 @@ export interface Attachment {
   content_type: string;
   uploaded_at: string;
   uploaded_by: string;
+  /** Time-limited download/view URL, only present when fetched via
+   * GET /api/tasks/[id]/attachments (which signs it server-side). */
+  signed_url?: string | null;
 }
 
 export interface Comment {
@@ -60,10 +63,11 @@ export interface Task {
   description: string | null;
   department: Department;
   category: Category;
-  owner_id: string;
-  owner_name?: string;
-  assigned_to: string[]; // profile ids
-  assigned_names?: string[];
+  /** Plain display-name text, not an account reference — anyone can type
+   * any name here, no account/session required. */
+  owner: string | null;
+  /** Plain display-name text, same as owner. */
+  assigned_to: string[];
   start_date: string; // ISO date
   due_date: string; // ISO date
   due_time: string | null; // HH:mm
@@ -71,12 +75,9 @@ export interface Task {
   status: Status;
   progress: number; // 0-100
   estimated_hours: number | null;
-  notes: string | null;
   location: string | null;
   repeat_schedule: RepeatSchedule;
   reminders: TaskReminder[];
-  tags: string[];
-  color_label: string; // hex
   checklist: ChecklistItem[];
   attachments?: Attachment[];
   comments?: Comment[];
@@ -88,14 +89,7 @@ export interface Task {
 
 export type TaskInput = Omit<
   Task,
-  | "id"
-  | "created_at"
-  | "updated_at"
-  | "created_by"
-  | "owner_name"
-  | "assigned_names"
-  | "attachments"
-  | "comments"
+  "id" | "created_at" | "updated_at" | "created_by" | "attachments" | "comments"
 >;
 
 export interface DashboardCounts {

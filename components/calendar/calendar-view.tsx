@@ -12,7 +12,7 @@ import {
 } from "date-fns";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 
-import type { CalendarViewMode, Profile, Task } from "@/lib/types";
+import type { CalendarViewMode, Task } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TaskModal } from "@/components/tasks/task-modal";
@@ -25,10 +25,9 @@ import { useI18n } from "@/components/layout/language-provider";
 
 export interface CalendarViewProps {
   initialTasks: Task[];
-  profiles: Profile[];
 }
 
-export function CalendarView({ initialTasks, profiles }: CalendarViewProps) {
+export function CalendarView({ initialTasks }: CalendarViewProps) {
   const { toast } = useToast();
   const { t } = useI18n();
   const [tasks, setTasks] = React.useState<Task[]>(initialTasks);
@@ -185,7 +184,6 @@ export function CalendarView({ initialTasks, profiles }: CalendarViewProps) {
         onOpenChange={setModalOpen}
         mode={editingTask ? "edit" : "create"}
         task={editingTask}
-        profiles={profiles}
         defaultDate={defaultDate}
         onSaved={handleSaved}
         onDeleted={handleDeleted}

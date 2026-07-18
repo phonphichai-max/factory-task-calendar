@@ -1,10 +1,10 @@
 "use client";
 
 import * as React from "react";
-import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, File as FileIcon, Paperclip } from "lucide-react";
 import { format, parseISO } from "date-fns";
 
-import type { Task } from "@/lib/types";
+import type { Attachment, Task } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { PRIORITY_COLOR_CLASSES } from "@/lib/constants";
 import { useI18n } from "@/components/layout/language-provider";
@@ -17,11 +17,79 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Progress } from "@/components/ui/progress";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { TaskStatusBadge } from "@/components/tasks/task-card";
 
-type SortKey = "title" | "department" | "owner_name" | "due_date" | "priority" | "status" | "progress";
+type SortKey = "title" | "department" | "owner" | "due_date" | "priority" | "status" | "progress";
 
 const PRIORITY_RANK: Record<string, number> = { Critical: 0, High: 1, Medium: 2, Low: 3 };
+
+/** Paperclip indicator that lazily fetches signed download URLs (only once,
+ * on first hover) and shows image thumbnails / file links in the tooltip. */
+function AttachmentIndicator({ taskId, count }: { taskId: string; count: number }) {
+  const [attachments, setAttachments] = React.useState<Attachment[] | null>(null);
+  const [loading, setLoading] = React.useState(false);
+
+  async function load() {
+    if (attachments || loading) return;
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/tasks/${taskId}/attachments`);
+      if (!res.ok) return;
+      const { data } = await res.json();
+      setAttachments(data ?? []);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <Tooltip onOpenChange={(open) => open && load()}>
+      <TooltipTrigger asChild>
+        <Paperclip
+          className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
+          onClick={(e) => e.stopPropagation()}
+          onMouseEnter={load}
+        />
+      </TooltipTrigger>
+      <TooltipContent onClick={(e) => e.stopPropagation()}>
+        {loading && <p className="text-xs">Loading...</p>}
+        {!loading && attachments && (
+          <div className="flex max-w-[240px] flex-wrap gap-1.5">
+            {attachments.map((a) => {
+              const isImage = a.content_type?.startsWith("image/");
+              return (
+                <a
+                  key={a.id}
+                  href={a.signed_url ?? undefined}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={a.file_name}
+                  className="flex flex-col items-center gap-0.5"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (!a.signed_url) e.preventDefault();
+                  }}
+                >
+                  {isImage && a.signed_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={a.signed_url} alt={a.file_name} className="h-10 w-10 rounded object-cover" />
+                  ) : (
+                    <div className="flex h-10 w-10 items-center justify-center rounded bg-muted">
+                      <FileIcon className="h-4 w-4 text-muted-foreground" />
+                    </div>
+                  )}
+                  <span className="max-w-[40px] truncate text-[9px]">{a.file_name}</span>
+                </a>
+              );
+            })}
+          </div>
+        )}
+        {!loading && !attachments && <p className="text-xs">{count} file(s)</p>}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
 
 export interface TaskListProps {
   tasks: Task[];
@@ -50,9 +118,9 @@ export function TaskList({ tasks, onRowClick }: TaskListProps) {
       if (sortKey === "priority") {
         av = PRIORITY_RANK[a.priority] ?? 99;
         bv = PRIORITY_RANK[b.priority] ?? 99;
-      } else if (sortKey === "owner_name") {
-        av = a.owner_name ?? "";
-        bv = b.owner_name ?? "";
+      } else if (sortKey === "owner") {
+        av = a.owner ?? "";
+        bv = b.owner ?? "";
       } else {
         av = (a as any)[sortKey] ?? "";
         bv = (b as any)[sortKey] ?? "";
@@ -97,7 +165,7 @@ export function TaskList({ tasks, onRowClick }: TaskListProps) {
             <SortHeader label={t("thDept")} sortField="department" />
           </TableHead>
           <TableHead>
-            <SortHeader label={t("thOwner")} sortField="owner_name" />
+            <SortHeader label={t("thOwner")} sortField="owner" />
           </TableHead>
           <TableHead>
             <SortHeader label={t("dueDate")} sortField="due_date" />
@@ -123,9 +191,16 @@ export function TaskList({ tasks, onRowClick }: TaskListProps) {
         )}
         {sorted.map((task) => (
           <TableRow key={task.id} className="cursor-pointer" onClick={() => onRowClick?.(task)}>
-            <TableCell className="max-w-[220px] truncate font-medium">{task.title}</TableCell>
+            <TableCell className="max-w-[220px] font-medium">
+              <div className="flex items-center gap-1.5">
+                <span className="truncate">{task.title}</span>
+                {task.attachments && task.attachments.length > 0 && (
+                  <AttachmentIndicator taskId={task.id} count={task.attachments.length} />
+                )}
+              </div>
+            </TableCell>
             <TableCell>{task.department}</TableCell>
-            <TableCell>{task.owner_name ?? "—"}</TableCell>
+            <TableCell>{task.owner ?? "—"}</TableCell>
             <TableCell className="whitespace-nowrap">
               {(() => {
                 try {

@@ -1,6 +1,20 @@
 // Central source of truth for enums/lookup data used across the app.
 // Keep this in sync with the CHECK constraints in supabase/schema.sql.
 
+// Suggested names for the Owner / Assigned To fields — task.owner and
+// task.assigned_to are plain text (not account references), so this list is
+// just autocomplete convenience. Anyone can type any other name too.
+export const TEAM_NAMES = [
+  "ต้อม",
+  "เอียด",
+  "ลา",
+  "ก้อง",
+  "บังเอก",
+  "อั้ม",
+  "บังแอน",
+  "พี่หมวย",
+] as const;
+
 export const DEPARTMENTS = [
   "Production",
   "QC",
@@ -70,18 +84,6 @@ export const REPEAT_SCHEDULES = [
   "Yearly",
 ] as const;
 export type RepeatSchedule = (typeof REPEAT_SCHEDULES)[number];
-
-export const COLOR_LABELS = [
-  { name: "Blue", value: "#3B82F6" },
-  { name: "Red", value: "#EF4444" },
-  { name: "Orange", value: "#F97316" },
-  { name: "Amber", value: "#F59E0B" },
-  { name: "Green", value: "#22C55E" },
-  { name: "Teal", value: "#14B8A6" },
-  { name: "Purple", value: "#A855F7" },
-  { name: "Pink", value: "#EC4899" },
-  { name: "Gray", value: "#6B7280" },
-] as const;
 
 // Status color-coding per spec: Red = Overdue, Orange = Due Soon, Green = Completed,
 // Blue = In Progress, Gray = Waiting.

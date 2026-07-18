@@ -44,102 +44,102 @@ alter table public.profiles
 -- this week" always look right no matter when this script is run.
 
 insert into public.tasks (
-  id, title, description, department, category, owner_id, assigned_to,
+  id, title, description, department, category, owner, assigned_to,
   start_date, due_date, due_time, priority, status, progress,
-  estimated_hours, notes, location, repeat_schedule, reminders, tags,
-  color_label, checklist, is_meeting, created_by
+  estimated_hours, location, repeat_schedule, reminders,
+  checklist, is_meeting, created_by
 ) values
 -- Overdue tasks
-('10000000-0000-0000-0000-000000000001', 'Monthly Cold Storage Calibration', 'Calibrate all cold storage thermometers and log readings.', 'Maintenance', 'Maintenance', '00000000-0000-0000-0000-000000000006', array['00000000-0000-0000-0000-000000000006']::uuid[],
-  current_date - 10, current_date - 3, '09:00', 'High', 'In Progress', 40, 4, 'Vendor calibration kit on order.', 'Cold Storage Bay 2', 'Monthly', '[{"minutes_before":1440,"channel":"email"}]', array['calibration','cold-chain'], '#F97316', '[{"id":"c1","label":"Check Bay 1 sensors","done":true},{"id":"c2","label":"Check Bay 2 sensors","done":false},{"id":"c3","label":"Submit report","done":false}]', false, '00000000-0000-0000-0000-000000000006'),
+('10000000-0000-0000-0000-000000000001', 'Monthly Cold Storage Calibration', 'Calibrate all cold storage thermometers and log readings.', 'Maintenance', 'Maintenance', 'อั้ม', array['อั้ม'],
+  current_date - 10, current_date - 3, '09:00', 'High', 'In Progress', 40, 4, 'Cold Storage Bay 2', 'Monthly', '[{"minutes_before":1440,"channel":"email"}]', '[{"id":"c1","label":"Check Bay 1 sensors","done":true},{"id":"c2","label":"Check Bay 2 sensors","done":false},{"id":"c3","label":"Submit report","done":false}]', false, '00000000-0000-0000-0000-000000000006'),
 
-('10000000-0000-0000-0000-000000000002', 'Supplier Invoice Reconciliation - March', 'Reconcile all March supplier invoices against PO records.', 'Finance', 'Document', '00000000-0000-0000-0000-000000000007', array['00000000-0000-0000-0000-000000000007']::uuid[],
-  current_date - 15, current_date - 5, '17:00', 'Medium', 'Delayed', 55, 6, 'Waiting on two supplier statements.', 'Finance Office', 'None', '[]', array['finance','reconciliation'], '#F59E0B', '[]', false, '00000000-0000-0000-0000-000000000007'),
+('10000000-0000-0000-0000-000000000002', 'Supplier Invoice Reconciliation - March', 'Reconcile all March supplier invoices against PO records.', 'Finance', 'Document', 'บังแอน', array['บังแอน'],
+  current_date - 15, current_date - 5, '17:00', 'Medium', 'Delayed', 55, 6, 'Finance Office', 'None', '[]', '[]', false, '00000000-0000-0000-0000-000000000007'),
 
-('10000000-0000-0000-0000-000000000003', 'Customer Complaint CAPA - Frozen Loin Discoloration', 'Root cause analysis and corrective action for customer complaint #4821.', 'QC', 'CAPA', '00000000-0000-0000-0000-000000000004', array['00000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000008']::uuid[],
-  current_date - 20, current_date - 2, '12:00', 'Critical', 'In Progress', 70, 12, 'Customer expects response by end of week.', 'QC Lab', 'None', '[{"minutes_before":60,"channel":"push"}]', array['capa','customer','urgent'], '#EF4444', '[{"id":"c1","label":"Collect samples","done":true},{"id":"c2","label":"Root cause report","done":true},{"id":"c3","label":"Corrective action plan","done":false},{"id":"c4","label":"Customer response letter","done":false}]', false, '00000000-0000-0000-0000-000000000004'),
+('10000000-0000-0000-0000-000000000003', 'Customer Complaint CAPA - Frozen Loin Discoloration', 'Root cause analysis and corrective action for customer complaint #4821.', 'QC', 'CAPA', 'ก้อง', array['ก้อง','พี่หมวย'],
+  current_date - 20, current_date - 2, '12:00', 'Critical', 'In Progress', 70, 12, 'QC Lab', 'None', '[{"minutes_before":60,"channel":"push"}]', '[{"id":"c1","label":"Collect samples","done":true},{"id":"c2","label":"Root cause report","done":true},{"id":"c3","label":"Corrective action plan","done":false},{"id":"c4","label":"Customer response letter","done":false}]', false, '00000000-0000-0000-0000-000000000004'),
 
-('10000000-0000-0000-0000-000000000004', 'Forklift Annual Safety Inspection', 'Annual statutory inspection of all warehouse forklifts.', 'Warehouse', 'Maintenance', '00000000-0000-0000-0000-000000000005', array['00000000-0000-0000-0000-000000000005','00000000-0000-0000-0000-000000000006']::uuid[],
-  current_date - 12, current_date - 1, null, 'High', 'Not Started', 0, 5, 'Inspector rescheduled twice already.', 'Warehouse Dock', 'Yearly', '[]', array['safety','warehouse'], '#EF4444', '[]', false, '00000000-0000-0000-0000-000000000005'),
+('10000000-0000-0000-0000-000000000004', 'Forklift Annual Safety Inspection', 'Annual statutory inspection of all warehouse forklifts.', 'Warehouse', 'Maintenance', 'บังเอก', array['บังเอก','อั้ม'],
+  current_date - 12, current_date - 1, null, 'High', 'Not Started', 0, 5, 'Warehouse Dock', 'Yearly', '[]', '[]', false, '00000000-0000-0000-0000-000000000005'),
 
 -- Due today
-('10000000-0000-0000-0000-000000000005', 'Daily Production Line Handover Meeting', 'Shift handover and production status sync.', 'Production', 'Meeting', '00000000-0000-0000-0000-000000000003', array['00000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000008']::uuid[],
-  current_date, current_date, '08:00', 'Medium', 'Not Started', 0, 1, null, 'Production Meeting Room', 'Daily', '[{"minutes_before":15,"channel":"push"}]', array['meeting','production'], '#3B82F6', '[]', true, '00000000-0000-0000-0000-000000000003'),
+('10000000-0000-0000-0000-000000000005', 'Daily Production Line Handover Meeting', 'Shift handover and production status sync.', 'Production', 'Meeting', 'ลา', array['ลา','พี่หมวย'],
+  current_date, current_date, '08:00', 'Medium', 'Not Started', 0, 1, 'Production Meeting Room', 'Daily', '[{"minutes_before":15,"channel":"push"}]', '[]', true, '00000000-0000-0000-0000-000000000003'),
 
-('10000000-0000-0000-0000-000000000006', 'Tuna Loin Shipment - Container TCLU4471820', 'Prepare export documents and load container for Japan shipment.', 'Warehouse', 'Shipment', '00000000-0000-0000-0000-000000000005', array['00000000-0000-0000-0000-000000000005']::uuid[],
-  current_date - 2, current_date, '14:00', 'Critical', 'In Progress', 60, 8, 'Health certificate pending from QC.', 'Warehouse Dock 3', 'None', '[{"minutes_before":180,"channel":"email"},{"minutes_before":60,"channel":"push"}]', array['shipment','export','japan'], '#EF4444', '[{"id":"c1","label":"Pack container","done":true},{"id":"c2","label":"Health certificate","done":false},{"id":"c3","label":"Bill of lading","done":false}]', false, '00000000-0000-0000-0000-000000000005'),
+('10000000-0000-0000-0000-000000000006', 'Tuna Loin Shipment - Container TCLU4471820', 'Prepare export documents and load container for Japan shipment.', 'Warehouse', 'Shipment', 'บังเอก', array['บังเอก'],
+  current_date - 2, current_date, '14:00', 'Critical', 'In Progress', 60, 8, 'Warehouse Dock 3', 'None', '[{"minutes_before":180,"channel":"email"},{"minutes_before":60,"channel":"push"}]', '[{"id":"c1","label":"Pack container","done":true},{"id":"c2","label":"Health certificate","done":false},{"id":"c3","label":"Bill of lading","done":false}]', false, '00000000-0000-0000-0000-000000000005'),
 
-('10000000-0000-0000-0000-000000000007', 'New Supplier Onboarding - Pacific Cold Chain Ltd', 'Vendor qualification and onboarding for new raw material supplier.', 'Purchasing', 'Supplier', '00000000-0000-0000-0000-000000000007', array['00000000-0000-0000-0000-000000000007','00000000-0000-0000-0000-000000000004']::uuid[],
-  current_date - 5, current_date, null, 'Medium', 'In Progress', 45, 6, null, 'Purchasing Office', 'None', '[]', array['supplier','onboarding'], '#F59E0B', '[{"id":"c1","label":"Vendor questionnaire","done":true},{"id":"c2","label":"Site audit","done":false},{"id":"c3","label":"Contract signing","done":false}]', false, '00000000-0000-0000-0000-000000000007'),
+('10000000-0000-0000-0000-000000000007', 'New Supplier Onboarding - Pacific Cold Chain Ltd', 'Vendor qualification and onboarding for new raw material supplier.', 'Purchasing', 'Supplier', 'บังแอน', array['บังแอน','ก้อง'],
+  current_date - 5, current_date, null, 'Medium', 'In Progress', 45, 6, 'Purchasing Office', 'None', '[]', '[{"id":"c1","label":"Vendor questionnaire","done":true},{"id":"c2","label":"Site audit","done":false},{"id":"c3","label":"Contract signing","done":false}]', false, '00000000-0000-0000-0000-000000000007'),
 
 -- Due this week
-('10000000-0000-0000-0000-000000000008', 'Internal Quality Audit - Sanitation SOPs', 'Quarterly internal audit of sanitation standard operating procedures.', 'QC', 'Audit', '00000000-0000-0000-0000-000000000004', array['00000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000008']::uuid[],
-  current_date, current_date + 3, '10:00', 'High', 'Not Started', 0, 8, null, 'Production Floor', 'Quarterly', '[{"minutes_before":1440,"channel":"email"}]', array['audit','sanitation'], '#F97316', '[{"id":"c1","label":"Review SOP docs","done":false},{"id":"c2","label":"Floor walkthrough","done":false},{"id":"c3","label":"Audit report","done":false}]', false, '00000000-0000-0000-0000-000000000004'),
+('10000000-0000-0000-0000-000000000008', 'Internal Quality Audit - Sanitation SOPs', 'Quarterly internal audit of sanitation standard operating procedures.', 'QC', 'Audit', 'ก้อง', array['ก้อง','พี่หมวย'],
+  current_date, current_date + 3, '10:00', 'High', 'Not Started', 0, 8, 'Production Floor', 'Quarterly', '[{"minutes_before":1440,"channel":"email"}]', '[{"id":"c1","label":"Review SOP docs","done":false},{"id":"c2","label":"Floor walkthrough","done":false},{"id":"c3","label":"Audit report","done":false}]', false, '00000000-0000-0000-0000-000000000004'),
 
-('10000000-0000-0000-0000-000000000009', 'Customer QBR - Ocean Fresh Distributors', 'Quarterly business review call with key customer.', 'Sales', 'Customer', '00000000-0000-0000-0000-000000000009', array['00000000-0000-0000-0000-000000000009','00000000-0000-0000-0000-000000000002']::uuid[],
-  current_date + 1, current_date + 4, '13:30', 'High', 'Not Started', 0, 2, 'Prepare Q2 performance deck.', 'Video Call', 'None', '[{"minutes_before":30,"channel":"push"}]', array['customer','qbr'], '#3B82F6', '[]', true, '00000000-0000-0000-0000-000000000009'),
+('10000000-0000-0000-0000-000000000009', 'Customer QBR - Ocean Fresh Distributors', 'Quarterly business review call with key customer.', 'Sales', 'Customer', 'ต้อม', array['ต้อม','เอียด'],
+  current_date + 1, current_date + 4, '13:30', 'High', 'Not Started', 0, 2, 'Video Call', 'None', '[{"minutes_before":30,"channel":"push"}]', '[]', true, '00000000-0000-0000-0000-000000000009'),
 
-('10000000-0000-0000-0000-000000000010', 'Production Follow-Up: Line 2 Yield Variance', 'Investigate and report on yield variance on Line 2 for last week.', 'Production', 'Production', '00000000-0000-0000-0000-000000000003', array['00000000-0000-0000-0000-000000000003']::uuid[],
-  current_date - 1, current_date + 2, null, 'Medium', 'In Progress', 30, 4, null, 'Production Floor', 'None', '[]', array['production','yield'], '#3B82F6', '[]', false, '00000000-0000-0000-0000-000000000003'),
+('10000000-0000-0000-0000-000000000010', 'Production Follow-Up: Line 2 Yield Variance', 'Investigate and report on yield variance on Line 2 for last week.', 'Production', 'Production', 'ลา', array['ลา'],
+  current_date - 1, current_date + 2, null, 'Medium', 'In Progress', 30, 4, 'Production Floor', 'None', '[]', '[]', false, '00000000-0000-0000-0000-000000000003'),
 
-('10000000-0000-0000-0000-000000000011', 'Forklift Operator Refresher Training', 'Mandatory refresher training for certified forklift operators.', 'Warehouse', 'Training', '00000000-0000-0000-0000-000000000005', array['00000000-0000-0000-0000-000000000005','00000000-0000-0000-0000-000000000006']::uuid[],
-  current_date, current_date + 5, '09:00', 'Medium', 'Not Started', 0, 3, null, 'Training Room B', 'None', '[]', array['training','safety'], '#22C55E', '[]', true, '00000000-0000-0000-0000-000000000005'),
+('10000000-0000-0000-0000-000000000011', 'Forklift Operator Refresher Training', 'Mandatory refresher training for certified forklift operators.', 'Warehouse', 'Training', 'บังเอก', array['บังเอก','อั้ม'],
+  current_date, current_date + 5, '09:00', 'Medium', 'Not Started', 0, 3, 'Training Room B', 'None', '[]', '[]', true, '00000000-0000-0000-0000-000000000005'),
 
-('10000000-0000-0000-0000-000000000012', 'Monthly Internal Audit - Finance Controls', 'Standard monthly finance controls internal audit.', 'Finance', 'Audit', '00000000-0000-0000-0000-000000000007', array['00000000-0000-0000-0000-000000000007']::uuid[],
-  current_date, current_date + 6, null, 'Medium', 'Not Started', 0, 5, null, 'Finance Office', 'Monthly', '[]', array['audit','finance'], '#F97316', '[]', false, '00000000-0000-0000-0000-000000000007'),
+('10000000-0000-0000-0000-000000000012', 'Monthly Internal Audit - Finance Controls', 'Standard monthly finance controls internal audit.', 'Finance', 'Audit', 'บังแอน', array['บังแอน'],
+  current_date, current_date + 6, null, 'Medium', 'Not Started', 0, 5, 'Finance Office', 'Monthly', '[]', '[]', false, '00000000-0000-0000-0000-000000000007'),
 
-('10000000-0000-0000-0000-000000000013', 'Purchase Order Approval - Packaging Materials Q2', 'Review and approve Q2 packaging materials purchase order.', 'Purchasing', 'Purchase Order', '00000000-0000-0000-0000-000000000007', array['00000000-0000-0000-0000-000000000007','00000000-0000-0000-0000-000000000002']::uuid[],
-  current_date + 1, current_date + 3, null, 'High', 'Waiting', 20, 2, 'Awaiting Plant Manager sign-off.', 'Purchasing Office', 'None', '[]', array['purchase-order'], '#6B7280', '[]', false, '00000000-0000-0000-0000-000000000007'),
+('10000000-0000-0000-0000-000000000013', 'Purchase Order Approval - Packaging Materials Q2', 'Review and approve Q2 packaging materials purchase order.', 'Purchasing', 'Purchase Order', 'บังแอน', array['บังแอน','เอียด'],
+  current_date + 1, current_date + 3, null, 'High', 'Waiting', 20, 2, 'Purchasing Office', 'None', '[]', '[]', false, '00000000-0000-0000-0000-000000000007'),
 
 -- Completed tasks
-('10000000-0000-0000-0000-000000000014', 'HR Onboarding - New QC Technician', 'Onboarding paperwork and orientation for new hire.', 'HR', 'Document', '00000000-0000-0000-0000-000000000010', array['00000000-0000-0000-0000-000000000010']::uuid[],
-  current_date - 20, current_date - 14, null, 'Low', 'Completed', 100, 3, null, 'HR Office', 'None', '[]', array['hr','onboarding'], '#22C55E', '[{"id":"c1","label":"Contract signed","done":true},{"id":"c2","label":"ID badge issued","done":true}]', false, '00000000-0000-0000-0000-000000000010'),
+('10000000-0000-0000-0000-000000000014', 'HR Onboarding - New QC Technician', 'Onboarding paperwork and orientation for new hire.', 'HR', 'Document', 'เอียด', array['เอียด'],
+  current_date - 20, current_date - 14, null, 'Low', 'Completed', 100, 3, 'HR Office', 'None', '[]', '[{"id":"c1","label":"Contract signed","done":true},{"id":"c2","label":"ID badge issued","done":true}]', false, '00000000-0000-0000-0000-000000000010'),
 
-('10000000-0000-0000-0000-000000000015', 'Weekly Sanitation Deep Clean - Freezer Room', 'Deep clean and disinfect freezer room per schedule.', 'QC', 'Maintenance', '00000000-0000-0000-0000-000000000008', array['00000000-0000-0000-0000-000000000008']::uuid[],
-  current_date - 8, current_date - 7, null, 'Medium', 'Completed', 100, 4, null, 'Freezer Room A', 'Weekly', '[]', array['sanitation'], '#22C55E', '[]', false, '00000000-0000-0000-0000-000000000008'),
+('10000000-0000-0000-0000-000000000015', 'Weekly Sanitation Deep Clean - Freezer Room', 'Deep clean and disinfect freezer room per schedule.', 'QC', 'Maintenance', 'พี่หมวย', array['พี่หมวย'],
+  current_date - 8, current_date - 7, null, 'Medium', 'Completed', 100, 4, 'Freezer Room A', 'Weekly', '[]', '[]', false, '00000000-0000-0000-0000-000000000008'),
 
-('10000000-0000-0000-0000-000000000016', 'Customer Project: Ocean Fresh Private Label Launch', 'Coordinate private label packaging launch for key account.', 'Sales', 'Customer', '00000000-0000-0000-0000-000000000009', array['00000000-0000-0000-0000-000000000009','00000000-0000-0000-0000-000000000003']::uuid[],
-  current_date - 30, current_date - 10, null, 'High', 'Completed', 100, 20, 'Successfully launched, customer very satisfied.', 'Sales Office', 'None', '[]', array['customer','project','launch'], '#22C55E', '[{"id":"c1","label":"Packaging design approved","done":true},{"id":"c2","label":"First production run","done":true},{"id":"c3","label":"Customer sign-off","done":true}]', false, '00000000-0000-0000-0000-000000000009'),
+('10000000-0000-0000-0000-000000000016', 'Customer Project: Ocean Fresh Private Label Launch', 'Coordinate private label packaging launch for key account.', 'Sales', 'Customer', 'ต้อม', array['ต้อม','ลา'],
+  current_date - 30, current_date - 10, null, 'High', 'Completed', 100, 20, 'Sales Office', 'None', '[]', '[{"id":"c1","label":"Packaging design approved","done":true},{"id":"c2","label":"First production run","done":true},{"id":"c3","label":"Customer sign-off","done":true}]', false, '00000000-0000-0000-0000-000000000009'),
 
-('10000000-0000-0000-0000-000000000017', 'Equipment Preventive Maintenance - Blast Freezer 1', 'Scheduled preventive maintenance on blast freezer unit 1.', 'Maintenance', 'Maintenance', '00000000-0000-0000-0000-000000000006', array['00000000-0000-0000-0000-000000000006']::uuid[],
-  current_date - 6, current_date - 4, null, 'Medium', 'Completed', 100, 3, null, 'Blast Freezer Room', 'Quarterly', '[]', array['maintenance','preventive'], '#22C55E', '[]', false, '00000000-0000-0000-0000-000000000006'),
+('10000000-0000-0000-0000-000000000017', 'Equipment Preventive Maintenance - Blast Freezer 1', 'Scheduled preventive maintenance on blast freezer unit 1.', 'Maintenance', 'Maintenance', 'อั้ม', array['อั้ม'],
+  current_date - 6, current_date - 4, null, 'Medium', 'Completed', 100, 3, 'Blast Freezer Room', 'Quarterly', '[]', '[]', false, '00000000-0000-0000-0000-000000000006'),
 
-('10000000-0000-0000-0000-000000000018', 'Monthly Payroll Processing', 'Process monthly payroll for all plant employees.', 'Finance', 'Document', '00000000-0000-0000-0000-000000000007', array['00000000-0000-0000-0000-000000000007','00000000-0000-0000-0000-000000000010']::uuid[],
-  current_date - 5, current_date - 3, null, 'High', 'Completed', 100, 6, null, 'Finance Office', 'Monthly', '[]', array['payroll','finance'], '#22C55E', '[]', false, '00000000-0000-0000-0000-000000000007'),
+('10000000-0000-0000-0000-000000000018', 'Monthly Payroll Processing', 'Process monthly payroll for all plant employees.', 'Finance', 'Document', 'บังแอน', array['บังแอน','เอียด'],
+  current_date - 5, current_date - 3, null, 'High', 'Completed', 100, 6, 'Finance Office', 'Monthly', '[]', '[]', false, '00000000-0000-0000-0000-000000000007'),
 
 -- High priority meetings
-('10000000-0000-0000-0000-000000000019', 'Executive Production Planning Meeting', 'Weekly executive review of production schedule and capacity.', 'Management', 'Meeting', '00000000-0000-0000-0000-000000000002', array['00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000001']::uuid[],
-  current_date + 2, current_date + 2, '11:00', 'Critical', 'Not Started', 0, 2, null, 'Executive Boardroom', 'Weekly', '[{"minutes_before":30,"channel":"push"},{"minutes_before":1440,"channel":"email"}]', array['meeting','executive'], '#EF4444', '[]', true, '00000000-0000-0000-0000-000000000002'),
+('10000000-0000-0000-0000-000000000019', 'Executive Production Planning Meeting', 'Weekly executive review of production schedule and capacity.', 'Management', 'Meeting', 'เอียด', array['เอียด','ลา','ต้อม'],
+  current_date + 2, current_date + 2, '11:00', 'Critical', 'Not Started', 0, 2, 'Executive Boardroom', 'Weekly', '[{"minutes_before":30,"channel":"push"},{"minutes_before":1440,"channel":"email"}]', '[]', true, '00000000-0000-0000-0000-000000000002'),
 
-('10000000-0000-0000-0000-000000000020', 'Emergency Cold Chain Failure Response Drill', 'Simulated drill for cold chain failure emergency response.', 'Management', 'Meeting', '00000000-0000-0000-0000-000000000001', array['00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-000000000006','00000000-0000-0000-0000-000000000004']::uuid[],
-  current_date + 7, current_date + 7, '15:00', 'Critical', 'Not Started', 0, 3, null, 'Main Plant Floor', 'None', '[{"minutes_before":60,"channel":"push"}]', array['meeting','safety','drill'], '#EF4444', '[]', true, '00000000-0000-0000-0000-000000000001'),
+('10000000-0000-0000-0000-000000000020', 'Emergency Cold Chain Failure Response Drill', 'Simulated drill for cold chain failure emergency response.', 'Management', 'Meeting', 'ต้อม', array['ต้อม','อั้ม','ก้อง'],
+  current_date + 7, current_date + 7, '15:00', 'Critical', 'Not Started', 0, 3, 'Main Plant Floor', 'None', '[{"minutes_before":60,"channel":"push"}]', '[]', true, '00000000-0000-0000-0000-000000000001'),
 
 -- Customer category tasks
-('10000000-0000-0000-0000-000000000021', 'Customer Project: Nordic Seafoods Contract Renewal', 'Negotiate and finalize annual supply contract renewal.', 'Sales', 'Customer', '00000000-0000-0000-0000-000000000009', array['00000000-0000-0000-0000-000000000009','00000000-0000-0000-0000-000000000002']::uuid[],
-  current_date - 3, current_date + 10, null, 'High', 'In Progress', 35, 15, null, 'Sales Office', 'None', '[]', array['customer','contract'], '#3B82F6', '[]', false, '00000000-0000-0000-0000-000000000009'),
+('10000000-0000-0000-0000-000000000021', 'Customer Project: Nordic Seafoods Contract Renewal', 'Negotiate and finalize annual supply contract renewal.', 'Sales', 'Customer', 'ต้อม', array['ต้อม','เอียด'],
+  current_date - 3, current_date + 10, null, 'High', 'In Progress', 35, 15, 'Sales Office', 'None', '[]', '[]', false, '00000000-0000-0000-0000-000000000009'),
 
-('10000000-0000-0000-0000-000000000022', 'Customer Complaint Investigation - Short Weight Shipment', 'Investigate customer complaint regarding underweight cartons.', 'QC', 'Complaint', '00000000-0000-0000-0000-000000000004', array['00000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000005']::uuid[],
-  current_date - 1, current_date + 4, null, 'High', 'In Progress', 25, 5, null, 'QC Lab', 'None', '[]', array['complaint','customer'], '#F97316', '[]', false, '00000000-0000-0000-0000-000000000004'),
+('10000000-0000-0000-0000-000000000022', 'Customer Complaint Investigation - Short Weight Shipment', 'Investigate customer complaint regarding underweight cartons.', 'QC', 'Complaint', 'ก้อง', array['ก้อง','บังเอก'],
+  current_date - 1, current_date + 4, null, 'High', 'In Progress', 25, 5, 'QC Lab', 'None', '[]', '[]', false, '00000000-0000-0000-0000-000000000004'),
 
 -- Production follow-up tasks
-('10000000-0000-0000-0000-000000000023', 'Production Follow-Up: Packaging Line Downtime Report', 'Compile downtime report for packaging line 3 last week.', 'Production', 'Production', '00000000-0000-0000-0000-000000000003', array['00000000-0000-0000-0000-000000000003']::uuid[],
-  current_date - 2, current_date + 1, null, 'Medium', 'In Progress', 50, 3, null, 'Production Office', 'None', '[]', array['production','downtime'], '#3B82F6', '[]', false, '00000000-0000-0000-0000-000000000003'),
+('10000000-0000-0000-0000-000000000023', 'Production Follow-Up: Packaging Line Downtime Report', 'Compile downtime report for packaging line 3 last week.', 'Production', 'Production', 'ลา', array['ลา'],
+  current_date - 2, current_date + 1, null, 'Medium', 'In Progress', 50, 3, 'Production Office', 'None', '[]', '[]', false, '00000000-0000-0000-0000-000000000003'),
 
-('10000000-0000-0000-0000-000000000024', 'Production Follow-Up: Raw Material Yield Improvement', 'Track improvements from new filleting technique trial.', 'Production', 'Production', '00000000-0000-0000-0000-000000000003', array['00000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-000000000008']::uuid[],
-  current_date + 1, current_date + 14, null, 'Medium', 'Not Started', 0, 10, null, 'Production Floor', 'None', '[]', array['production','yield','trial'], '#3B82F6', '[]', false, '00000000-0000-0000-0000-000000000003'),
+('10000000-0000-0000-0000-000000000024', 'Production Follow-Up: Raw Material Yield Improvement', 'Track improvements from new filleting technique trial.', 'Production', 'Production', 'ลา', array['ลา','พี่หมวย'],
+  current_date + 1, current_date + 14, null, 'Medium', 'Not Started', 0, 10, 'Production Floor', 'None', '[]', '[]', false, '00000000-0000-0000-0000-000000000003'),
 
 -- Additional variety across departments/statuses
-('10000000-0000-0000-0000-000000000025', 'Marketing Campaign: Frozen Tuna Export Brochure', 'Design and print updated export product brochure.', 'Marketing', 'Project', '00000000-0000-0000-0000-000000000009', array['00000000-0000-0000-0000-000000000009']::uuid[],
-  current_date - 4, current_date + 8, null, 'Low', 'In Progress', 20, 6, null, 'Marketing Office', 'None', '[]', array['marketing','brochure'], '#A855F7', '[]', false, '00000000-0000-0000-0000-000000000009'),
+('10000000-0000-0000-0000-000000000025', 'Marketing Campaign: Frozen Tuna Export Brochure', 'Design and print updated export product brochure.', 'Marketing', 'Project', 'ต้อม', array['ต้อม'],
+  current_date - 4, current_date + 8, null, 'Low', 'In Progress', 20, 6, 'Marketing Office', 'None', '[]', '[]', false, '00000000-0000-0000-0000-000000000009'),
 
-('10000000-0000-0000-0000-000000000026', 'R&D Trial: Extended Shelf Life Packaging', 'Trial new vacuum packaging for extended shelf life.', 'R&D', 'Project', '00000000-0000-0000-0000-000000000004', array['00000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-000000000008']::uuid[],
-  current_date, current_date + 21, null, 'Medium', 'Not Started', 0, 25, null, 'R&D Lab', 'None', '[]', array['rd','packaging','trial'], '#14B8A6', '[]', false, '00000000-0000-0000-0000-000000000004'),
+('10000000-0000-0000-0000-000000000026', 'R&D Trial: Extended Shelf Life Packaging', 'Trial new vacuum packaging for extended shelf life.', 'R&D', 'Project', 'ก้อง', array['ก้อง','พี่หมวย'],
+  current_date, current_date + 21, null, 'Medium', 'Not Started', 0, 25, 'R&D Lab', 'None', '[]', '[]', false, '00000000-0000-0000-0000-000000000004'),
 
-('10000000-0000-0000-0000-000000000027', 'Cancelled: Trade Show Booth Setup', 'Booth setup for regional seafood trade show (event cancelled).', 'Marketing', 'Project', '00000000-0000-0000-0000-000000000009', array['00000000-0000-0000-0000-000000000009']::uuid[],
-  current_date - 10, current_date - 1, null, 'Low', 'Cancelled', 0, 8, 'Event organizer cancelled the show.', 'Convention Center', 'None', '[]', array['marketing','event'], '#6B7280', '[]', false, '00000000-0000-0000-0000-000000000009'),
+('10000000-0000-0000-0000-000000000027', 'Cancelled: Trade Show Booth Setup', 'Booth setup for regional seafood trade show (event cancelled).', 'Marketing', 'Project', 'ต้อม', array['ต้อม'],
+  current_date - 10, current_date - 1, null, 'Low', 'Cancelled', 0, 8, 'Convention Center', 'None', '[]', '[]', false, '00000000-0000-0000-0000-000000000009'),
 
-('10000000-0000-0000-0000-000000000028', 'Warehouse Inventory Cycle Count - Zone C', 'Monthly cycle count of frozen goods inventory zone C.', 'Warehouse', 'Document', '00000000-0000-0000-0000-000000000005', array['00000000-0000-0000-0000-000000000005']::uuid[],
-  current_date + 3, current_date + 6, null, 'Medium', 'Not Started', 0, 4, null, 'Warehouse Zone C', 'Monthly', '[]', array['warehouse','inventory'], '#3B82F6', '[]', false, '00000000-0000-0000-0000-000000000005')
+('10000000-0000-0000-0000-000000000028', 'Warehouse Inventory Cycle Count - Zone C', 'Monthly cycle count of frozen goods inventory zone C.', 'Warehouse', 'Document', 'บังเอก', array['บังเอก'],
+  current_date + 3, current_date + 6, null, 'Medium', 'Not Started', 0, 4, 'Warehouse Zone C', 'Monthly', '[]', '[]', false, '00000000-0000-0000-0000-000000000005')
 
 on conflict (id) do nothing;
 

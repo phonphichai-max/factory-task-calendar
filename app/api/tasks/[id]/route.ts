@@ -6,7 +6,7 @@ interface RouteParams {
   params: { id: string };
 }
 
-/** GET /api/tasks/[id] — fetch a single task, joined with owner/assignee names. */
+/** GET /api/tasks/[id] — fetch a single task, joined with comment/activity author names. */
 export async function GET(_request: NextRequest, { params }: RouteParams) {
   const supabase = createClient();
 
@@ -29,31 +29,34 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
     return NextResponse.json({ error: error.message }, { status });
   }
 
-  const profileIds = Array.from(
-    new Set([task.owner_id, ...(task.assigned_to ?? [])].filter(Boolean))
-  );
-
-  let profiles: Pick<Profile, "id" | "full_name">[] = [];
-  if (profileIds.length > 0) {
-    const { data: profileRows } = await supabase
-      .from("profiles")
-      .select("id, full_name")
-      .in("id", profileIds);
-    profiles = profileRows ?? [];
-  }
-
-  const nameFor = (id: string | null) => profiles.find((p) => p.id === id)?.full_name;
-
   const [{ data: comments }, { data: attachments }, { data: activity }] = await Promise.all([
     supabase.from("task_comments").select("*").eq("task_id", params.id).order("created_at", { ascending: true }),
     supabase.from("task_attachments").select("*").eq("task_id", params.id).order("uploaded_at", { ascending: false }),
     supabase.from("task_activity_log").select("*").eq("task_id", params.id).order("created_at", { ascending: false }),
   ]);
 
+  // Comments/activity log still track the real anonymous session that acted
+  // (author_id/actor_id, separate from the free-text owner/assigned_to), so
+  // look up display names for those specifically.
+  const actorIds = Array.from(
+    new Set(
+      [...(comments ?? []).map((c) => c.author_id), ...(activity ?? []).map((a) => a.actor_id)].filter(Boolean)
+    )
+  );
+
+  let actors: Pick<Profile, "id" | "full_name">[] = [];
+  if (actorIds.length > 0) {
+    const { data: actorRows } = await supabase
+      .from("profiles")
+      .select("id, full_name")
+      .in("id", actorIds);
+    actors = actorRows ?? [];
+  }
+
+  const nameFor = (id: string | null) => actors.find((p) => p.id === id)?.full_name;
+
   const enriched = {
     ...task,
-    owner_name: nameFor(task.owner_id),
-    assigned_names: (task.assigned_to ?? []).map((id: string) => nameFor(id)).filter(Boolean),
     comments: (comments ?? []).map((c) => ({ ...c, author_name: nameFor(c.author_id) })),
     attachments: attachments ?? [],
     activity_log: (activity ?? []).map((a) => ({ ...a, actor_name: nameFor(a.actor_id) })),

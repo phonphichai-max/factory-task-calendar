@@ -7,7 +7,7 @@ export function matchesTaskSearch(task: Task, query: string): boolean {
   const q = query.trim().toLowerCase();
   const haystack = [
     task.title,
-    task.owner_name ?? "",
+    task.owner ?? "",
     task.department,
     task.category,
     task.status,
